@@ -11,7 +11,7 @@ const app = express();
 
 // Middleware
 app.use(cors({
-  origin: "https://andrio-fernandes.github.io/portfolio/"
+  origin: "https://andrio-fernandes.github.io"
 }));
 
 app.use(express.json());

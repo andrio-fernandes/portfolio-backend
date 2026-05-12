@@ -9,7 +9,11 @@ const cors = require("cors");
 // App setup
 const app = express();
 
-app.use(cors());
+// Middleware
+app.use(cors({
+  origin: "https://andrio-fernandes.github.io/portfolio/"
+}));
+
 app.use(express.json());
 
 // ==========================
@@ -23,72 +27,76 @@ mongoose.connect(process.env.MONGO_URI)
 // SCHEMA (Contact Form)
 // ==========================
 const ContactSchema = new mongoose.Schema({
-  name: String,
-  email: String,
-  message: String,
+  name: {
+    type: String,
+    required: true
+  },
+
+  email: {
+    type: String,
+    required: true
+  },
+
+  message: {
+    type: String,
+    required: true
+  },
+
   createdAt: {
     type: Date,
     default: Date.now
   }
 });
-
 const Contact = mongoose.model("Contact", ContactSchema);
 
 // ==========================
-// TEMP PROJECT DATA (will move to DB later)
+// ROOT ROUTE
 // ==========================
-const ProjectSchema = new mongoose.Schema({
-  title: String,
-  desc: String,
-  live: String,   //  live demo link
-  code: String,   //  github repo link
-  createdAt: {
-    type: Date,
-    default: Date.now
-  }
+app.get("/", (req, res) => {
+  res.send("Portfolio Backend Running");
 });
 
-const Project = mongoose.model("Project", ProjectSchema);
-
 // ==========================
-// ROUTES
+// CONTACT ROUTE
 // ==========================
-
-// GET projects (FROM DATABASE)
-app.get("/projects", async (req, res) => {
-  try {
-    const projects = await Project.find().sort({ createdAt: -1 });
-    res.json(projects);
-  } catch (err) {
-    res.status(500).json({ error: "Failed to fetch projects" });
-  }
-});
-
-// POST contact (SAVE TO DB)
 app.post("/contact", async (req, res) => {
+
   try {
-    const newMessage = new Contact(req.body);
+
+    const { name, email, message } = req.body;
+
+    // Validation
+    if (!name || !email || !message) {
+      return res.status(400).json({
+        error: "All fields are required"
+      });
+    }
+
+    // Save message
+    const newMessage = new Contact({
+      name,
+      email,
+      message
+    });
+
     await newMessage.save();
 
     console.log("Saved to DB");
 
-    res.json({ message: "Message saved successfully" });
+    res.json({
+      message: "Message saved successfully"
+    });
+
   } catch (err) {
+
     console.log("Error saving:", err);
-    res.status(500).json({ error: "Failed to save" });
-  }
-});
 
-// POST project (ADD PROJECT)
-app.post("/projects", async (req, res) => {
-  try {
-    const newProject = new Project(req.body);
-    await newProject.save();
+    res.status(500).json({
+      error: "Failed to save message"
+    });
 
-    res.json({ message: "Project added successfully" });
-  } catch (err) {
-    res.status(500).json({ error: "Failed to add project" });
   }
+
 });
 
 // ==========================
